@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PySpark DataFrames Quiz: Reading, Selecting, Renaming & Ordering</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #26354d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --correct: #22c55e;
+      --correct-bg: rgba(34, 197, 94, 0.14);
+      --wrong: #ef4444;
+      --wrong-bg: rgba(239, 68, 68, 0.14);
+      --border: #334155;
+      --code-bg: #0b1120;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1.25rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.95rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+      transition: width 0.3s ease;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .topic-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-family: "Fira Code", "Consolas", monospace;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      margin-bottom: 1.25rem;
+    }
+
+    code {
+      font-family: "Fira Code", "Consolas", monospace;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.92em;
+      color: #bae6fd;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    .options {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct);
+      color: #dcfce7;
+    }
+
+    .option-btn.correct .option-letter {
+      background: var(--correct);
+      color: #052e16;
+    }
+
+    .option-btn.wrong {
+      background: var(--wrong-bg);
+      border-color: var(--wrong);
+      color: #fee2e2;
+    }
+
+    .option-btn.wrong .option-letter {
+      background: var(--wrong);
+      color: #450a0a;
+    }
+
+    .explanation {
+      margin-top: 1.25rem;
+      padding: 1rem 1.15rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border-left: 4px solid var(--accent);
+      font-size: 0.95rem;
+      display: none;
+    }
+
+    .explanation.show {
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent-dark);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1.4rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .result-score {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: center;
+      margin: 0.5rem 0;
+    }
+
+    .result-msg {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .review-list {
+      display: grid;
+      gap: 0.85rem;
+      margin-top: 1.5rem;
+    }
+
+    .review-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      font-size: 0.92rem;
+    }
+
+    .review-item.ok {
+      border-left: 4px solid var(--correct);
+    }
+
+    .review-item.bad {
+      border-left: 4px solid var(--wrong);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">PySpark DataFrames</div>
+      <h1>Reading, Selecting, Renaming &amp; Ordering Quiz</h1>
+      <p>15 interactive multiple-choice questions with code snippets and instant explanations</p>
+    </header>
+
+    <div id="quiz-screen">
+      <div class="meta-bar">
+        <span id="question-counter">Question 1 of 15</span>
+        <span id="score-display">Score: 0</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="card">
+        <span class="topic-tag" id="topic-tag">Topic</span>
+        <div class="question-text" id="question-text"></div>
+        <pre id="code-block" class="hidden"><code id="code-content"></code></pre>
+        <div class="options" id="options-container"></div>
+        <div class="explanation" id="explanation"></div>
+        <div class="controls">
+          <button class="btn-primary" id="next-btn" disabled>Next Question →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="result-screen" class="card hidden">
+      <h2 style="text-align: center;">Quiz Complete!</h2>
+      <div class="result-score" id="final-score">0 / 15</div>
+      <p class="result-msg" id="result-msg"></p>
+      <div style="text-align: center;">
+        <button class="btn-primary" id="restart-btn">Retake Quiz</button>
+      </div>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        topic: "Reading Data",
+        question: "Which option tells PySpark to use the first row of a CSV file as column names?",
+        code: `df = spark.read.csv("employees.csv", ______)`,
+        options: [
+          "firstRow=True",
+          "header=True",
+          "useHeader=True",
+          "columnsFromFirst=True"
+        ],
+        answer: 1,
+        explanation: "Setting header=True instructs PySpark's CSV reader to treat the first row as column names instead of generating default names like _c0, _c1."
+      },
+      {
+        topic: "Reading Data",
+        question: "When reading a CSV file without specifying a schema, what data type does PySpark assign to all columns by default?",
+        code: `df = spark.read.csv("sales.csv", header=True)`,
+        options: [
+          "IntegerType",
+          "DoubleType",
+          "StringType",
+          "ObjectType"
+        ],
+        answer: 2,
+        explanation: "By default, inferSchema is False, so PySpark reads every column in a CSV as StringType for performance."
+      },
+      {
+        topic: "Reading Data",
+        question: "Which method is used to read a multi-line JSON file where a single JSON record spans multiple lines?",
+        code: `df = spark.read.option("multiLine", True).json("data.json")`,
+        options: [
+          "spark.read.json() only supports single-line JSON and always fails",
+          "Using .option('multiLine', True) enables multi-line JSON parsing",
+          "Using .option('jsonLines', False) is required instead",
+          "You must call .readMultiLineJson()"
+        ],
+        answer: 1,
+        explanation: "By default PySpark expects newline-delimited JSON (JSON Lines). Setting option('multiLine', True) allows reading standard pretty-printed or array-wrapped JSON files."
+      },
+      {
+        topic: "Reading Data",
+        question: "What is the recommended way to load a CSV file with an exact, predefined schema in production?",
+        code: `from pyspark.sql.types import StructType, StructField, StringType, IntegerType`,
+        options: [
+          "Always use inferSchema=True",
+          "Pass a StructType schema via .schema(my_schema)",
+          "Read as text and split manually in Python",
+          "Use df.castSchema() after loading"
+        ],
+        answer: 1,
+        explanation: "Providing an explicit StructType schema avoids an extra full-file scan (which inferSchema=True requires) and prevents unexpected type mismatches."
+      },
+      {
+        topic: "Selecting Data",
+        question: "Which of the following is NOT a valid way to select the 'name' and 'age' columns from DataFrame df?",
+        code: `from pyspark.sql import functions as F`,
+        options: [
+          "df.select('name', 'age')",
+          "df.select(['name', 'age'])",
+          "df.select(F.col('name'), F.col('age'))",
+          "df.select({'name', 'age'})"
+        ],
+        answer: 3,
+        explanation: "PySpark's select() accepts column names as strings, a list of strings, or Column objects—not a Python set ({...})."
+      },
+      {
+        topic: "Selecting Data",
+        question: "What does df.selectExpr('name', 'salary * 1.1 AS adjusted_salary') do?",
+        code: `df.selectExpr("name", "salary * 1.1 AS adjusted_salary")`,
+        options: [
+          "Filters rows where salary is greater than 1.1",
+          "Selects name and creates a computed column using SQL expressions",
+          "Modifies the original df in place",
+          "Raises a SyntaxError because selectExpr only accepts one argument"
+        ],
+        answer: 1,
+        explanation: "selectExpr() is a variant of select() that accepts SQL expressions, allowing you to compute and alias columns concisely."
+      },
+      {
+        topic: "Selecting Data",
+        question: "How do you select all columns in a DataFrame except none, while adding a new derived column inside select()?",
+        code: `df.select(______, (F.col("price") * F.col("qty")).alias("total"))`,
+        options: [
+          "'ALL'",
+          "'*'",
+          "F.all()",
+          "df.columns"
+        ],
+        answer: 1,
+        explanation: "Passing '*' selects all existing columns from the DataFrame alongside any new expressions you add."
+      },
+      {
+        topic: "Selecting Data",
+        question: "If you want to remove a single column 'temp_id' from df and keep everything else, which method is cleanest?",
+        code: `df_clean = df.______("temp_id")`,
+        options: [
+          "df.remove('temp_id')",
+          "df.drop('temp_id')",
+          "df.delete('temp_id')",
+          "df.selectNot('temp_id')"
+        ],
+        answer: 1,
+        explanation: "df.drop('temp_id') returns a new DataFrame with the specified column removed."
+      },
+      {
+        topic: "Renaming Data",
+        question: "Which method renames an existing column 'emp_name' to 'employee_name'?",
+        code: `df = df.______("emp_name", "employee_name")`,
+        options: [
+          "renameColumn",
+          "withColumnRenamed",
+          "aliasColumn",
+          "changeName"
+        ],
+        answer: 1,
+        explanation: "withColumnRenamed(existing, new) returns a new DataFrame with the column renamed."
+      },
+      {
+        topic: "Renaming Data",
+        question: "In PySpark 3.4+, which method lets you rename multiple columns at once using a dictionary?",
+        code: `df = df.______({"old_a": "new_a", "old_b": "new_b"})`,
+        options: [
+          "withColumnsRenamed",
+          "renameAll",
+          "withColumnRenamed",
+          "updateColumns"
+        ],
+        answer: 0,
+        explanation: "withColumnsRenamed(colsMap) was introduced in PySpark 3.4 to rename multiple columns in one call using a dict mapping."
+      },
+      {
+        topic: "Renaming Data",
+        question: "What happens if you call df.withColumnRenamed('non_existent', 'new_name')?",
+        code: `df.withColumnRenamed("non_existent", "new_name")`,
+        options: [
+          "PySpark raises an AnalysisException",
+          "It creates a new column filled with NULLs",
+          "It silently does nothing and returns the DataFrame unchanged",
+          "It drops all columns"
+        ],
+        answer: 2,
+        explanation: "withColumnRenamed is a no-op if the existing column name is not found in the DataFrame schema."
+      },
+      {
+        topic: "Renaming Data",
+        question: "How do you rename a column on the fly inside a select() statement?",
+        code: `df.select(F.col("dept").______("department"))`,
+        options: [
+          ".rename('department')",
+          ".as_name('department')",
+          ".alias('department')",
+          ".withName('department')"
+        ],
+        answer: 2,
+        explanation: "The Column method .alias('new_name') (or .name('new_name')) assigns a new name to the selected column expression."
+      },
+      {
+        topic: "Ordering Data",
+        question: "Which two DataFrame methods are aliases of each other for sorting rows in PySpark?",
+        code: `# Both produce the exact same execution plan`,
+        options: [
+          "sort() and orderBy()",
+          "arrange() and sort()",
+          "order() and rank()",
+          "sortBy() and orderBy()"
+        ],
+        answer: 0,
+        explanation: "df.sort() and df.orderBy() are identical in PySpark DataFrames."
+      },
+      {
+        topic: "Ordering Data",
+        question: "How do you sort df by 'department' ascending and 'salary' descending?",
+        code: `df.orderBy(______)`,
+        options: [
+          "F.col('department').asc(), F.col('salary').desc()",
+          "'department', 'salary', ascending=False",
+          "department ASC, salary DESC",
+          "F.asc('salary'), F.desc('department')"
+        ],
+        answer: 0,
+        explanation: "You can pass Column expressions with .asc()/.desc(), or use ascending=[True, False] as a keyword argument."
+      },
+      {
+        topic: "Ordering Data",
+        question: "Which method sorts rows in descending order while explicitly placing NULL values at the end?",
+        code: `df.orderBy(F.col("score").______)`,
+        options: [
+          "desc_nulls_first()",
+          "desc_nulls_last()",
+          "desc(nulls='end')",
+          "sort_desc_bottom()"
+        ],
+        answer: 1,
+        explanation: "PySpark provides asc_nulls_first(), asc_nulls_last(), desc_nulls_first(), and desc_nulls_last() for explicit NULL ordering."
+      }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let userAnswers = [];
+
+    const letters = ["A", "B", "C", "D"];
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const questionCounter = document.getElementById("question-counter");
+    const scoreDisplay = document.getElementById("score-display");
+    const progressFill = document.getElementById("progress-fill");
+    const topicTag = document.getElementById("topic-tag");
+    const questionText = document.getElementById("question-text");
+    const codeBlock = document.getElementById("code-block");
+    const codeContent = document.getElementById("code-content");
+    const optionsContainer = document.getElementById("options-container");
+    const explanationBox = document.getElementById("explanation");
+    const nextBtn = document.getElementById("next-btn");
+    const restartBtn = document.getElementById("restart-btn");
+    const finalScore = document.getElementById("final-score");
+    const resultMsg = document.getElementById("result-msg");
+    const reviewList = document.getElementById("review-list");
+
+    function loadQuestion() {
+      const q = questions[currentIdx];
+      questionCounter.textContent = `Question ${currentIdx + 1} of ${questions.length}`;
+      scoreDisplay.textContent = `Score: ${score}`;
+      progressFill.style.width = `${(currentIdx / questions.length) * 100}%`;
+      topicTag.textContent = q.topic;
+      questionText.textContent = q.question;
+
+      if (q.code) {
+        codeBlock.classList.remove("hidden");
+        codeContent.textContent = q.code;
+      } else {
+        codeBlock.classList.add("hidden");
+      }
+
+      optionsContainer.innerHTML = "";
+      explanationBox.classList.remove("show");
+      explanationBox.textContent = "";
+      nextBtn.disabled = true;
+      nextBtn.textContent = currentIdx === questions.length - 1 ? "Finish Quiz" : "Next Question →";
+
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${escapeHtml(opt)}</span>`;
+        btn.addEventListener("click", () => selectAnswer(i, btn));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function selectAnswer(selectedIdx, btn) {
+      const q = questions[currentIdx];
+      const allBtns = optionsContainer.querySelectorAll(".option-btn");
+      allBtns.forEach(b => (b.disabled = true));
+
+      const isCorrect = selectedIdx === q.answer;
+      if (isCorrect) {
+        score++;
+        btn.classList.add("correct");
+      } else {
+        btn.classList.add("wrong");
+        allBtns[q.answer].classList.add("correct");
+      }
+
+      userAnswers.push({
+        question: q.question,
+        topic: q.topic,
+        selected: q.options[selectedIdx],
+        correct: q.options[q.answer],
+        isCorrect,
+        explanation: q.explanation
+      });
+
+      scoreDisplay.textContent = `Score: ${score}`;
+      explanationBox.innerHTML = `<strong>${isCorrect ? "Correct!" : "Not quite."}</strong> ${escapeHtml(q.explanation)}`;
+      explanationBox.classList.add("show");
+      nextBtn.disabled = false;
+    }
+
+    function showResults() {
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      finalScore.textContent = `${score} / ${questions.length}`;
+
+      const pct = (score / questions.length) * 100;
+      if (pct >= 85) {
+        resultMsg.textContent = "Excellent work! You have a strong command of PySpark DataFrame basics.";
+      } else if (pct >= 60) {
+        resultMsg.textContent = "Good job! Review the items below to sharpen the tricky parts.";
+      } else {
+        resultMsg.textContent = "Keep practicing! Reviewing the explanations below will help lock these in.";
+      }
+
+      reviewList.innerHTML = "";
+      userAnswers.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = `review-item ${item.isCorrect ? "ok" : "bad"}`;
+        div.innerHTML = `
+          <div><strong>Q${idx + 1} (${escapeHtml(item.topic)}):</strong> ${escapeHtml(item.question)}</div>
+          <div style="margin-top:0.35rem; color: var(--muted);">
+            Your answer: <span style="color:${item.isCorrect ? "#86efac" : "#fca5a5"}">${escapeHtml(item.selected)}</span>
+            ${!item.isCorrect ? ` | Correct: <span style="color:#86efac">${escapeHtml(item.correct)}</span>` : ""}
+          </div>
+          <div style="margin-top:0.3rem; font-size:0.88rem;">${escapeHtml(item.explanation)}</div>
+        `;
+        reviewList.appendChild(div);
+      });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      currentIdx++;
+      if (currentIdx < questions.length) {
+        loadQuestion();
+      } else {
+        progressFill.style.width = "100%";
+        showResults();
+      }
+    });
+
+    restartBtn.addEventListener("click", () => {
+      currentIdx = 0;
+      score = 0;
+      userAnswers = [];
+      resultScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      loadQuestion();
+    });
+
+    loadQuestion();
+  </script>
+</body>
+</html>
